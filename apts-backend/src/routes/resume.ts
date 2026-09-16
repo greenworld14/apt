@@ -152,7 +152,7 @@ function extractJsonObject(raw: string): any {
   // 1) Quick path: direct JSON
   try {
     return JSON.parse(raw);
-  } catch {}
+  } catch { }
 
   // 2) Code fence: ```json ... ``` or ``` ... ```
   const fenceMatch =
@@ -161,7 +161,7 @@ function extractJsonObject(raw: string): any {
     const inner = fenceMatch[1].trim();
     try {
       return JSON.parse(inner);
-    } catch {}
+    } catch { }
   }
 
   // 3) Find first balanced { ... } block (basic scanner)
@@ -177,7 +177,7 @@ function extractJsonObject(raw: string): any {
           const candidate = raw.slice(start, i + 1);
           try {
             return JSON.parse(candidate);
-          } catch {}
+          } catch { }
         }
       }
     }
@@ -266,32 +266,33 @@ router.post(
       // -------------------------------
       let parsed: unknown;
 
-      if (model.startsWith("gpt-4")) {
-        if (!apiKey) {
-          res.status(400).json({
-            error: "Developer has no OpenAI API key configured",
-          });
-          return;
-        }
+      // if (model.startsWith("gpt-4")) {
+      //   if (!apiKey) {
+      //     res.status(400).json({
+      //       error: "Developer has no OpenAI API key configured",
+      //     });
+      //     return;
+      //   }
 
-        const openai = new OpenAI({ apiKey });
+      //   const openai = new OpenAI({ apiKey });
 
-        const chat = await openai.beta.chat.completions.parse({
-          model,
-          messages: [
-            { role: "system", content: prompt },
-            { role: "user", content: jobDescription },
-          ],
-          response_format: zodResponseFormat(ResumeSchema, "resume_extraction"),
-          temperature: 0,
-        });
+      //   const chat = await openai.beta.chat.completions.parse({
+      //     model,
+      //     messages: [
+      //       { role: "system", content: prompt },
+      //       { role: "user", content: jobDescription },
+      //     ],
+      //     response_format: zodResponseFormat(ResumeSchema, "resume_extraction"),
+      //     temperature: 0,
+      //   });
 
-        if (!chat.choices[0].message.content) {
-          throw new Error("Chat response content is null or undefined");
-        }
+      //   if (!chat.choices[0].message.content) {
+      //     throw new Error("Chat response content is null or undefined");
+      //   }
 
-        parsed = JSON.parse(chat.choices[0].message.content);
-      } else if (model === "deepseek") {
+      //   parsed = JSON.parse(chat.choices[0].message.content);
+      // } else 
+      if (model === "deepseek") {
         if (!deepseekKey) {
           res.status(400).json({
             error: "Developer has no DeepSeek API key configured",
@@ -305,7 +306,7 @@ router.post(
         const response = await axios.post(
           "https://api.deepseek.com/v1/chat/completions",
           {
-            model: "deepseek-v4-flash",
+            model: "deepseek-v4-pro",
             messages,
             temperature: 0,
             // If DeepSeek supports JSON mode, this helps. If not, it is ignored.
@@ -471,7 +472,7 @@ const CoverLetterSchema = z.object({
 async function generateCoverLetterDoc(content: string): Promise<Buffer> {
   // Split content by newlines and create paragraphs
   const paragraphs = content.split(/\n\n|\n/).filter(p => p.trim());
-  
+
   const doc = new Document({
     sections: [
       {
@@ -558,7 +559,7 @@ router.post(
       const response = await axios.post(
         "https://api.deepseek.com/v1/chat/completions",
         {
-          model: "deepseek-chat",
+          model: "deepseek-v4-pro",
           messages,
           temperature: 0.7, // Slightly creative for cover letters
           response_format: { type: "json_object" },
